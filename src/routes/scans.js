@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import Message from '../models/Message.js';
 import { auth, allow } from '../middleware/auth.js';
 import { generateReport } from '../report.js';
+import { waitUntil } from '@vercel/functions';
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024 } });
@@ -19,7 +20,7 @@ const withPeople = (q) =>
 async function runModel(file) {
   const form = new FormData();
   form.append('image', new Blob([file.buffer], { type: file.mimetype }), file.originalname);
-  const r = await fetch(`${process.env.ML_API_URL}/predict`, { method: 'POST', body: form });
+  const r = await fetch(`${process.env.ML_API_URL}/predict`, { method: 'POST', body: form, signal: AbortSignal.timeout(60000) });
   if (!r.ok) throw new Error(`Model API error ${r.status}`);
   return r.json();
 }
@@ -47,9 +48,12 @@ router.post('/', auth, allow('scanner'), upload.single('image'), async (req, res
     prediction: result.prediction,
     confidence: result.confidence,
     probabilities: result.probabilities,
-    report: await generateReport(result),
   });
   res.status(201).json(await withPeople(Scan.findById(scan._id)));
+  // The AI report is written after the response, so the scan department doesn't wait for it
+  if (process.env.GEMINI_API_KEY) {
+    waitUntil(generateReport(result).then((report) => report && Scan.updateOne({ _id: scan._id }, { report })).catch((e) => console.error(e)));
+  }
 });
 
 // getMyRequests — patient: my results, scanner: scans I added, doctor: requests assigned to me

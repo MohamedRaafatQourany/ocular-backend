@@ -6,7 +6,7 @@ let cachedModel = null;
 async function pickModel(key) {
   if (process.env.GEMINI_MODEL) return process.env.GEMINI_MODEL;
   if (cachedModel) return cachedModel;
-  const r = await fetch(`${BASE}/models?pageSize=200&key=${key}`);
+  const r = await fetch(`${BASE}/models?pageSize=200&key=${key}`, { signal: AbortSignal.timeout(8000) });
   const { models = [] } = await r.json();
   const ok = models
     .filter((m) => m.supportedGenerationMethods?.includes('generateContent'))
@@ -35,6 +35,7 @@ Plain text only, no markdown.`;
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+      signal: AbortSignal.timeout(25000),
     });
     const data = await r.json();
     if (!r.ok) console.error('Gemini error:', data.error?.message);
