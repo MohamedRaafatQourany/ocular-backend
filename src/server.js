@@ -7,6 +7,7 @@ import User from './models/User.js';
 import authRoutes from './routes/auth.js';
 import scanRoutes from './routes/scans.js';
 import userRoutes from './routes/users.js';
+import appointmentRoutes from './routes/appointments.js';
 
 // Connect to MongoDB once and reuse the connection (works locally and on Vercel)
 let ready = null;
@@ -35,6 +36,7 @@ app.get('/', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/scans', scanRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/appointments', appointmentRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
